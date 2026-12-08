@@ -1,0 +1,65 @@
+rules_version = '2';
+
+// ResQSwarm Cloud Firestore Security Rules
+//
+// Architecture:
+// All reads and operational mutations go exclusively through the FastAPI backend
+// using privileged Google Cloud / Firebase Admin SDK credentials (ADC).
+// Browser clients sign in with Firebase Authentication (Email/Password) and present
+// short-lived Firebase ID tokens to FastAPI, never accessing Firestore directly.
+//
+// Therefore, direct client SDK reads and writes are denied across all operational
+// collections so inventory, vehicles, deliveries, and coordination logs cannot be
+// tampered with from browsers.
+service cloud.firestore {
+  match /databases/{database}/documents {
+    match /emergencies/{docId} {
+      allow read, write: if false;
+    }
+
+    match /relief_requests/{docId} {
+      allow read, write: if false;
+    }
+
+    match /suppliers/{docId} {
+      allow read, write: if false;
+    }
+
+    match /inventory_items/{docId} {
+      allow read, write: if false;
+    }
+
+    match /inventory_stocks/{docId} {
+      allow read, write: if false;
+    }
+
+    match /vehicles/{docId} {
+      allow read, write: if false;
+    }
+
+    match /road_segments/{docId} {
+      allow read, write: if false;
+    }
+
+    match /delivery_orders/{docId} {
+      allow read, write: if false;
+    }
+
+    match /agent_activities/{docId} {
+      allow read, write: if false;
+    }
+
+    match /coordination_runs/{docId} {
+      allow read, write: if false;
+    }
+
+    match /idempotency_records/{docId} {
+      allow read, write: if false;
+    }
+
+    // Default deny for any other documents
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}

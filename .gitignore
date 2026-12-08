@@ -1,0 +1,46 @@
+# Python environments and caches
+.venv/
+venv/
+env/
+__pycache__/
+*.py[cod]
+*$py.class
+.pytest_cache/
+.ruff_cache/
+.mypy_cache/
+
+# Node dependencies and builds
+node_modules/
+dist/
+build/
+frontend/dist/
+frontend/build/
+*.tsbuildinfo
+
+# Test coverage
+coverage/
+.coverage
+htmlcov/
+*.lcov
+
+# Environment files and secrets (never commit real credentials)
+.env
+.env.local
+.env.*.local
+*serviceAccount*.json
+*service-account*.json
+*firebase-adminsdk*.json
+credentials/
+secrets/
+*.pem
+*.key
+
+# IDE and OS temporary files
+.vscode/
+.idea/
+*.swp
+*.swo
+*.tmp
+.DS_Store
+Thumbs.db
+*.log
