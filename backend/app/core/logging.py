@@ -10,6 +10,8 @@ SECRET_PATTERNS = [
     re.compile(r"(X-API-Key['\":=\s]+)[A-Za-z0-9\-._~+/]{4,}", re.IGNORECASE),
     re.compile(r"(AIza[0-9A-Za-z\-_]{10,})"),
     re.compile(r"((?:gemini|operator|admin)[_-]?(?:api[_-]?)?key['\":=\s]+)[^\s,;\"']+", re.IGNORECASE),
+    re.compile(r"-----BEGIN PRIVATE KEY-----[\s\S]*?-----END PRIVATE KEY-----"),
+    re.compile(r'("private_key"\s*:\s*")[^"]+(?=")', re.IGNORECASE),
 ]
 
 

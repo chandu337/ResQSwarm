@@ -91,6 +91,7 @@ def create_app(
         resolved_repositories = create_firestore_repositories(
             project_id=resolved_settings.firebase_project_id,
             database=resolved_settings.firestore_database,
+            service_account_json=resolved_settings.firebase_service_account_json,
         )
     else:
         resolved_repositories = create_seeded_repositories()

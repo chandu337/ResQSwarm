@@ -8,9 +8,13 @@ from fastapi import Depends, status
 from firebase_admin import auth
 from firebase_admin.exceptions import FirebaseError
 from google.auth.exceptions import DefaultCredentialsError
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, SecretStr
 
 from app.core.config import Settings, get_settings
+from app.core.firebase_credentials import (
+    build_firebase_admin_credential,
+    service_account_cache_tag,
+)
 
 _APP_INIT_LOCK = Lock()
 
@@ -34,26 +38,43 @@ class FirebaseAuthVerificationError(Exception):
         self.detail = detail
 
 
-def _get_or_init_firebase_app(project_id: str) -> firebase_admin.App:
-    """Safely initialize or reuse a named Firebase Admin App without embedded keys."""
+def _get_or_init_firebase_app(
+    project_id: str,
+    service_account_json: str | SecretStr | None = None,
+) -> firebase_admin.App:
+    """Safely initialize or reuse a named Firebase Admin App (service-account JSON or ADC)."""
     clean_project = project_id.strip()
-    app_name = f"resqswarm-{clean_project}"
+    cache_tag = service_account_cache_tag(service_account_json)
+    app_name = (
+        f"resqswarm-{clean_project}"
+        if cache_tag == "adc"
+        else f"resqswarm-{clean_project}-{cache_tag}"
+    )
     with _APP_INIT_LOCK:
         try:
             return firebase_admin.get_app(app_name)
         except ValueError:
+            credential = build_firebase_admin_credential(service_account_json)
             return firebase_admin.initialize_app(
+                credential=credential,
                 options={"projectId": clean_project},
                 name=app_name,
             )
 
 
 class FirebaseTokenVerifier:
-    """Verifies Firebase ID tokens via Firebase Admin SDK using ADC and project ID."""
+    """Verifies Firebase ID tokens via Firebase Admin SDK using service account JSON or ADC."""
 
-    def __init__(self, *, project_id: str | None, check_revoked: bool = True) -> None:
+    def __init__(
+        self,
+        *,
+        project_id: str | None,
+        check_revoked: bool = True,
+        service_account_json: str | SecretStr | None = None,
+    ) -> None:
         self._project_id = project_id.strip() if project_id and project_id.strip() else None
         self._check_revoked = check_revoked
+        self._service_account_json = service_account_json
 
     def verify_id_token(self, id_token: str) -> AuthenticatedOperator:
         """Verify Firebase ID token signature, expiry, issuer, audience, and revocation."""
@@ -71,7 +92,10 @@ class FirebaseTokenVerifier:
             )
 
         try:
-            app = _get_or_init_firebase_app(self._project_id)
+            app = _get_or_init_firebase_app(
+                self._project_id,
+                service_account_json=self._service_account_json,
+            )
             decoded: dict[str, Any] = auth.verify_id_token(
                 token,
                 app=app,
@@ -92,7 +116,13 @@ class FirebaseTokenVerifier:
                 status_code=status.HTTP_403_FORBIDDEN,
                 detail="Operator Firebase account is disabled.",
             ) from exc
-        except (auth.InvalidIdTokenError, ValueError) as exc:
+        except (auth.InvalidIdTokenError, ValueError, TypeError) as exc:
+            msg = str(exc)
+            if "FIREBASE_SERVICE_ACCOUNT_JSON" in msg:
+                raise FirebaseAuthVerificationError(
+                    status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+                    detail="Firebase authentication credentials are misconfigured.",
+                ) from exc
             raise FirebaseAuthVerificationError(
                 status_code=status.HTTP_401_UNAUTHORIZED,
                 detail="Invalid Firebase ID token.",
@@ -150,4 +180,5 @@ def get_firebase_token_verifier(
     return FirebaseTokenVerifier(
         project_id=settings.firebase_project_id,
         check_revoked=settings.firebase_check_revoked,
+        service_account_json=settings.firebase_service_account_json,
     )

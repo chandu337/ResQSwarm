@@ -15,8 +15,9 @@ from typing import Any, TypeVar
 from uuid import UUID
 
 from google.cloud import firestore
-from pydantic import BaseModel
+from pydantic import BaseModel, SecretStr
 
+from app.core.firebase_credentials import build_firestore_credentials
 from app.models import (
     AgentActivity,
     CoordinationRunRecord,
@@ -540,11 +541,17 @@ def create_firestore_repositories(
     *,
     project_id: str | None,
     database: str = "(default)",
+    service_account_json: str | SecretStr | None = None,
 ) -> RepositoryContainer:
     """Initialize production Firestore client and repositories (never falls back)."""
     if not project_id or not project_id.strip():
         raise RuntimeError(
             "FIREBASE_PROJECT_ID is required to initialize production Firestore persistence."
         )
-    client = firestore.Client(project=project_id.strip(), database=database)
+    creds = build_firestore_credentials(service_account_json)
+    client = firestore.Client(
+        project=project_id.strip(),
+        database=database,
+        credentials=creds,
+    )
     return build_firestore_repositories_from_client(client)

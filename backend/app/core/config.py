@@ -98,6 +98,10 @@ class Settings(BaseSettings):
     # Secrets are stored as SecretStr so they are never serialized or logged accidentally.
     gemini_api_key: SecretStr | None = Field(default=None, validation_alias="GEMINI_API_KEY")
     firebase_project_id: str | None = Field(default=None, validation_alias="FIREBASE_PROJECT_ID")
+    firebase_service_account_json: SecretStr | None = Field(
+        default=None,
+        validation_alias="FIREBASE_SERVICE_ACCOUNT_JSON",
+    )
     admin_api_key: SecretStr | None = Field(default=None, validation_alias="ADMIN_API_KEY")
 
     @field_validator("cors_origins", mode="before")
