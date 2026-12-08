@@ -60,6 +60,17 @@ def require_operator_auth(
         ) from exc
 
 
+def require_operator_in_production(
+    settings: Annotated[Settings, Depends(get_settings)],
+    verifier: Annotated[FirebaseTokenVerifier, Depends(get_firebase_token_verifier)],
+    authorization: Annotated[str | None, Header(alias="Authorization")] = None,
+) -> AuthenticatedOperator | None:
+    """Enforce Firebase operator authentication on operational reads in production mode."""
+    if settings.app_mode != "production":
+        return None
+    return require_operator_auth(verifier=verifier, authorization=authorization)
+
+
 def require_admin_auth(
     settings: Annotated[Settings, Depends(get_settings)],
     verifier: Annotated[FirebaseTokenVerifier, Depends(get_firebase_token_verifier)],

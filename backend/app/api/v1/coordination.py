@@ -16,7 +16,11 @@ from app.agents import (
 from app.api.dependencies import get_gemini_client, get_orchestrator, get_repositories
 from app.clients import GeminiAdvisoryClient, ReliefNoteInterpretation
 from app.core.firebase_auth import AuthenticatedOperator
-from app.core.security import enforce_mutation_rate_limit, require_operator_auth
+from app.core.security import (
+    enforce_mutation_rate_limit,
+    require_operator_auth,
+    require_operator_in_production,
+)
 from app.models import (
     AgentActivity,
     DataSourceType,
@@ -72,6 +76,9 @@ class InterpretNotesBody(BaseModel):
 @router.get("/coordination/agents", response_model=list[AgentDescriptor])
 def list_coordination_agents(
     orchestrator: Annotated[CentralOrchestrator, Depends(get_orchestrator)],
+    _operator: Annotated[
+        AuthenticatedOperator | None, Depends(require_operator_in_production)
+    ] = None,
 ) -> list[AgentDescriptor]:
     """List metadata and input/output contracts for all specialised agents."""
     return orchestrator.registry.list_descriptors()
@@ -172,6 +179,9 @@ async def create_coordination_run(
 def get_coordination_run(
     run_id: UUID,
     repositories: Annotated[RepositoryContainer, Depends(get_repositories)],
+    _operator: Annotated[
+        AuthenticatedOperator | None, Depends(require_operator_in_production)
+    ] = None,
 ) -> CoordinationRunResult:
     """Retrieve a previously executed coordination run by ID."""
     record = repositories.coordination.get_run(run_id)
@@ -189,6 +199,9 @@ def get_coordination_run(
 def get_coordination_run_activities(
     run_id: UUID,
     repositories: Annotated[RepositoryContainer, Depends(get_repositories)],
+    _operator: Annotated[
+        AuthenticatedOperator | None, Depends(require_operator_in_production)
+    ] = None,
 ) -> list[AgentActivity]:
     """Return ordered agent decision traces for a specific coordination run."""
     record = repositories.coordination.get_run(run_id)

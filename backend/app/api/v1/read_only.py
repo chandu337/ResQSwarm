@@ -7,6 +7,7 @@ from fastapi import APIRouter, Depends, HTTPException, status
 from pydantic import BaseModel, Field
 
 from app.api.dependencies import get_repositories
+from app.core.security import require_operator_in_production
 from app.models import (
     AgentActivity,
     DeliveryOrder,
@@ -20,7 +21,10 @@ from app.models import (
 )
 from app.repositories import RepositoryContainer
 
-router = APIRouter(tags=["read-only-domain"])
+router = APIRouter(
+    tags=["read-only-domain"],
+    dependencies=[Depends(require_operator_in_production)],
+)
 
 
 class InventoryCatalogResponse(BaseModel):

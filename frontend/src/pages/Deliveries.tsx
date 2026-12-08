@@ -11,13 +11,18 @@ import { StatusBadge } from "../components/common/StatusBadge";
 
 interface DeliveriesProps {
   data: ResQSwarmState;
+  readOnly?: boolean;
   onAdvanceTracking: (
     deliveryId: string,
     payload: DeliveryTrackingUpdateRequest
   ) => Promise<DeliveryOrder>;
 }
 
-export function Deliveries({ data, onAdvanceTracking }: DeliveriesProps) {
+export function Deliveries({
+  data,
+  readOnly = false,
+  onAdvanceTracking,
+}: DeliveriesProps) {
   const [verifiedChecks, setVerifiedChecks] = useState<Record<string, boolean>>({});
   const [busyId, setBusyId] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -160,7 +165,7 @@ export function Deliveries({ data, onAdvanceTracking }: DeliveriesProps) {
 
                 <p className="mt-3 text-[11px] text-slate-400">{del.safety_disclaimer}</p>
 
-                {!isTerminal && (
+                {!isTerminal && !readOnly && (
                   <div className="mt-4 flex flex-wrap items-center justify-between gap-3 border-t border-slate-800 pt-3">
                     <div className="flex flex-wrap gap-2">
                       <button
@@ -225,6 +230,12 @@ export function Deliveries({ data, onAdvanceTracking }: DeliveriesProps) {
                       </button>
                     </div>
                   </div>
+                )}
+
+                {!isTerminal && readOnly && (
+                  <p className="mt-4 border-t border-slate-800 pt-3 text-xs text-slate-400">
+                    Read-only public demo — dispatch lifecycle actions require Firebase operator sign-in.
+                  </p>
                 )}
               </article>
             );

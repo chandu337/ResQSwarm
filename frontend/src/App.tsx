@@ -1,4 +1,4 @@
-/** Root ResQSwarm Emergency Operations Command Centre application with Firebase Auth gate. */
+/** Root ResQSwarm Emergency Operations Command Centre application with Firebase Auth & Public Demo gate. */
 
 import { useState } from "react";
 import { SwarmCoordinatorModal } from "./components/agents/SwarmCoordinatorModal";
@@ -16,12 +16,16 @@ import { Inventory } from "./pages/Inventory";
 import { ReliefRequests } from "./pages/ReliefRequests";
 import type { ReliefRequest } from "./types/domain";
 
-function AuthenticatedCommandCentre({
+function ResQSwarmWorkspace({
   user,
+  isReadOnlyDemo,
   onLogout,
+  onExitDemo,
 }: {
-  user: AuthenticatedOperatorUser;
+  user: AuthenticatedOperatorUser | null;
+  isReadOnlyDemo: boolean;
   onLogout: () => Promise<void>;
+  onExitDemo: () => void;
 }) {
   const [activeSection, setActiveSection] = useState<NavSectionId>("command");
   const [coordinatingTarget, setCoordinatingTarget] =
@@ -35,11 +39,18 @@ function AuthenticatedCommandCentre({
     runCoordination,
     selectRun,
     advanceDelivery,
-  } = useResQData();
+  } = useResQData(isReadOnlyDemo ? "guest_demo" : "authenticated");
 
   const pendingCount = state.reliefRequests.filter(
     (r) => r.status === "pending"
   ).length;
+
+  const openCoordinator = (request: ReliefRequest) => {
+    if (isReadOnlyDemo) {
+      return;
+    }
+    setCoordinatingTarget(request);
+  };
 
   const renderPage = () => {
     if (state.loading) {
@@ -53,8 +64,9 @@ function AuthenticatedCommandCentre({
         return (
           <CommandCentre
             data={state}
+            readOnly={isReadOnlyDemo}
             onNavigate={setActiveSection}
-            onSelectForCoordination={setCoordinatingTarget}
+            onSelectForCoordination={openCoordinator}
           />
         );
       case "map":
@@ -63,8 +75,9 @@ function AuthenticatedCommandCentre({
         return (
           <ReliefRequests
             data={state}
+            readOnly={isReadOnlyDemo}
             onCreateRequest={submitReliefRequest}
-            onSelectForCoordination={setCoordinatingTarget}
+            onSelectForCoordination={openCoordinator}
           />
         );
       case "inventory":
@@ -74,7 +87,13 @@ function AuthenticatedCommandCentre({
       case "agents":
         return <AgentActivity data={state} onSelectRun={selectRun} />;
       case "deliveries":
-        return <Deliveries data={state} onAdvanceTracking={advanceDelivery} />;
+        return (
+          <Deliveries
+            data={state}
+            readOnly={isReadOnlyDemo}
+            onAdvanceTracking={advanceDelivery}
+          />
+        );
     }
   };
 
@@ -86,8 +105,10 @@ function AuthenticatedCommandCentre({
       connected={state.connected}
       isRefreshing={state.refreshing}
       onRefresh={() => void refresh()}
-      operatorEmail={user.email ?? user.uid}
+      operatorEmail={user ? (user.email ?? user.uid) : null}
       onLogout={() => void onLogout()}
+      isReadOnlyDemo={isReadOnlyDemo}
+      onExitDemo={onExitDemo}
       pendingRequestCount={pendingCount}
     >
       {state.error && (
@@ -100,7 +121,7 @@ function AuthenticatedCommandCentre({
 
       {renderPage()}
 
-      {coordinatingTarget && (
+      {!isReadOnlyDemo && coordinatingTarget && (
         <SwarmCoordinatorModal
           request={coordinatingTarget}
           idempotencyKey={getOrCreateIdempotencyKey(coordinatingTarget.id)}
@@ -122,7 +143,7 @@ function AuthenticatedCommandCentre({
 }
 
 function AuthGate() {
-  const { user, loading, logout } = useAuth();
+  const { user, isGuestDemo, loading, logout, exitGuestDemo } = useAuth();
 
   if (loading) {
     return (
@@ -134,11 +155,18 @@ function AuthGate() {
     );
   }
 
-  if (!user) {
+  if (!user && !isGuestDemo) {
     return <LoginPage />;
   }
 
-  return <AuthenticatedCommandCentre user={user} onLogout={logout} />;
+  return (
+    <ResQSwarmWorkspace
+      user={user}
+      isReadOnlyDemo={!user && isGuestDemo}
+      onLogout={logout}
+      onExitDemo={exitGuestDemo}
+    />
+  );
 }
 
 export default function App() {

@@ -19,12 +19,14 @@ interface VillageOption {
 
 interface ReliefRequestsProps {
   data: ResQSwarmState;
+  readOnly?: boolean;
   onCreateRequest: (payload: CreateReliefRequestInput) => Promise<ReliefRequest>;
   onSelectForCoordination: (request: ReliefRequest) => void;
 }
 
 export function ReliefRequests({
   data,
+  readOnly = false,
   onCreateRequest,
   onSelectForCoordination,
 }: ReliefRequestsProps) {
@@ -164,19 +166,30 @@ export function ReliefRequests({
       </div>
 
       <div className="grid gap-6 lg:grid-cols-5">
-        {/* Create Form */}
+        {/* Create Form (hidden in Read-Only Public Demo) */}
         <section
           aria-labelledby="create-request-heading"
           className="rounded-xl border border-slate-800 bg-slate-900/70 p-5 lg:col-span-2"
         >
           <div className="flex items-center justify-between">
             <h3 id="create-request-heading" className="text-base font-semibold text-white">
-              New Relief Request
+              {readOnly ? "Read-Only Demo Access" : "New Relief Request"}
             </h3>
             <PlusCircle className="h-4 w-4 text-cyan-400" aria-hidden="true" />
           </div>
 
-          <form onSubmit={(e) => void handleSubmit(e)} className="mt-4 space-y-4" noValidate>
+          {readOnly ? (
+            <div className="mt-4 rounded-lg border border-cyan-500/30 bg-cyan-950/30 p-4 text-xs leading-relaxed text-slate-200">
+              <p className="font-semibold text-cyan-200">
+                Public Demo Mode — Submissions Disabled
+              </p>
+              <p className="mt-1.5 text-slate-300">
+                Creating relief requests, reserving depot inventory, and running the
+                six-agent coordination workflow require Firebase Operator Sign-In.
+              </p>
+            </div>
+          ) : (
+            <form onSubmit={(e) => void handleSubmit(e)} className="mt-4 space-y-4" noValidate>
             {formError && <ErrorBanner title="Validation Error" message={formError} />}
             {submitSuccess && (
               <div
@@ -301,6 +314,7 @@ export function ReliefRequests({
               {submitting ? "Submitting Request..." : "Create Relief Request"}
             </button>
           </form>
+          )}
         </section>
 
         {/* Existing Requests List */}
@@ -342,7 +356,7 @@ export function ReliefRequests({
                       </p>
                     </div>
 
-                    {req.status === "pending" && (
+                    {req.status === "pending" && !readOnly && (
                       <button
                         type="button"
                         onClick={() => onSelectForCoordination(req)}

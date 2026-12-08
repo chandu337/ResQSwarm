@@ -7,11 +7,16 @@ import type {
   DeliveryItem,
   DeliveryOrder,
   DeliveryTrackingStage,
+  Emergency,
   GeographicLocation,
   InventoryItem,
   InventoryStock,
+  ReliefRequest,
+  RoadSegment,
   RoadStatus,
+  Supplier,
   UrgencyLevel,
+  Vehicle,
   VehicleType,
   WorkflowState,
 } from "./domain";
@@ -26,6 +31,21 @@ export interface HealthResponse {
 export interface InventoryCatalogResponse {
   items: InventoryItem[];
   stocks: InventoryStock[];
+}
+
+export interface PublicDemoSnapshotResponse {
+  scenario_name: string;
+  read_only: boolean;
+  health: HealthResponse;
+  emergencies: Emergency[];
+  relief_requests: ReliefRequest[];
+  suppliers: Supplier[];
+  inventory: InventoryCatalogResponse;
+  vehicles: Vehicle[];
+  roads: RoadSegment[];
+  deliveries: DeliveryOrder[];
+  agent_activities: AgentActivity[];
+  agent_descriptors: AgentDescriptor[];
 }
 
 export interface CreateReliefRequestItemInput {

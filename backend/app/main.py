@@ -12,6 +12,7 @@ from fastapi.responses import FileResponse, JSONResponse
 from app.agents import CentralOrchestrator
 from app.api.v1.coordination import router as coordination_router
 from app.api.v1.demo import router as demo_router
+from app.api.v1.public_demo import router as public_demo_router
 from app.api.v1.read_only import router as read_only_router
 from app.clients import GeminiAdvisoryClient, OpenMeteoClient
 from app.core.config import Settings, get_settings
@@ -166,6 +167,7 @@ def create_app(
     application.include_router(read_only_router, prefix="/api/v1")
     application.include_router(coordination_router, prefix="/api/v1")
     application.include_router(demo_router, prefix="/api/v1")
+    application.include_router(public_demo_router, prefix="/api/v1")
 
     if resolved_settings.serve_static_frontend:
         _mount_safe_spa(application, Path(resolved_settings.static_frontend_dir))

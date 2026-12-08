@@ -19,12 +19,14 @@ import type { NavSectionId } from "../components/layout/AppShell";
 
 interface CommandCentreProps {
   data: ResQSwarmState;
+  readOnly?: boolean;
   onNavigate: (section: NavSectionId) => void;
   onSelectForCoordination: (request: ReliefRequest) => void;
 }
 
 export function CommandCentre({
   data,
+  readOnly = false,
   onNavigate,
   onSelectForCoordination,
 }: CommandCentreProps) {
@@ -176,14 +178,20 @@ export function CommandCentre({
                     </p>
                     {req.notes && <p className="text-xs text-slate-300">{req.notes}</p>}
                   </div>
-                  <button
-                    type="button"
-                    onClick={() => onSelectForCoordination(req)}
-                    className="inline-flex shrink-0 items-center justify-center gap-2 rounded-lg bg-cyan-500 px-3.5 py-2 text-xs font-bold uppercase tracking-wide text-slate-950 transition hover:bg-cyan-400 focus-visible:outline-2 focus-visible:outline-cyan-300"
-                  >
-                    <Cpu className="h-3.5 w-3.5" aria-hidden="true" />
-                    <span>Coordinate Relief Swarm</span>
-                  </button>
+                  {readOnly ? (
+                    <span className="inline-flex shrink-0 items-center rounded-lg border border-slate-700 bg-slate-900 px-3 py-1.5 text-xs font-medium text-slate-300">
+                      Read-Only Demo
+                    </span>
+                  ) : (
+                    <button
+                      type="button"
+                      onClick={() => onSelectForCoordination(req)}
+                      className="inline-flex shrink-0 items-center justify-center gap-2 rounded-lg bg-cyan-500 px-3.5 py-2 text-xs font-bold uppercase tracking-wide text-slate-950 transition hover:bg-cyan-400 focus-visible:outline-2 focus-visible:outline-cyan-300"
+                    >
+                      <Cpu className="h-3.5 w-3.5" aria-hidden="true" />
+                      <span>Coordinate Relief Swarm</span>
+                    </button>
+                  )}
                 </div>
               ))}
             </div>

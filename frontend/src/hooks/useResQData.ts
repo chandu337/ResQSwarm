@@ -15,6 +15,7 @@ import {
   fetchRoadSegments,
 } from "../api/emergencies";
 import { fetchInventoryCatalog, fetchSuppliers } from "../api/inventory";
+import { fetchPublicDemoSnapshot } from "../api/publicDemo";
 import { createReliefRequest, fetchReliefRequests } from "../api/reliefRequests";
 import { fetchVehicles } from "../api/vehicles";
 import type {
@@ -56,7 +57,7 @@ export interface ResQSwarmState {
   coordinatingRequestId: string | null;
 }
 
-export function useResQData() {
+export function useResQData(mode: "authenticated" | "guest_demo" = "authenticated") {
   const [state, setState] = useState<ResQSwarmState>({
     health: null,
     connected: false,
@@ -94,6 +95,28 @@ export function useResQData() {
     }));
 
     try {
+      if (mode === "guest_demo") {
+        const snapshot = await fetchPublicDemoSnapshot(controller.signal);
+        setState((prev) => ({
+          ...prev,
+          health: snapshot.health,
+          connected: snapshot.health.status === "operational",
+          loading: false,
+          refreshing: false,
+          error: null,
+          emergencies: snapshot.emergencies,
+          reliefRequests: snapshot.relief_requests,
+          suppliers: snapshot.suppliers,
+          inventory: snapshot.inventory,
+          vehicles: snapshot.vehicles,
+          roads: snapshot.roads,
+          deliveries: snapshot.deliveries,
+          agentActivities: snapshot.agent_activities,
+          agentDescriptors: snapshot.agent_descriptors,
+        }));
+        return;
+      }
+
       const [
         health,
         emergencies,
@@ -149,7 +172,7 @@ export function useResQData() {
         error: message,
       }));
     }
-  }, []);
+  }, [mode]);
 
   useEffect(() => {
     void loadAll(true);
@@ -170,15 +193,21 @@ export function useResQData() {
 
   const submitReliefRequest = useCallback(
     async (payload: CreateReliefRequestInput): Promise<ReliefRequest> => {
+      if (mode === "guest_demo") {
+        throw new Error("Public demo is read-only. Sign in as an operator to create requests.");
+      }
       const created = await createReliefRequest(payload);
       await loadAll(false);
       return created;
     },
-    [loadAll]
+    [loadAll, mode]
   );
 
   const runCoordination = useCallback(
     async (requestId: string): Promise<CoordinationRunResult> => {
+      if (mode === "guest_demo") {
+        throw new Error("Public demo is read-only. Sign in as an operator to run coordination.");
+      }
       const key = getOrCreateIdempotencyKey(requestId);
       setState((prev) => ({ ...prev, coordinatingRequestId: requestId }));
 
@@ -214,28 +243,39 @@ export function useResQData() {
         throw err;
       }
     },
-    [getOrCreateIdempotencyKey, loadAll]
+    [getOrCreateIdempotencyKey, loadAll, mode]
   );
 
-  const selectRun = useCallback(async (runId: string) => {
-    const [fetchedRun, orderedActivities] = await Promise.all([
-      fetchCoordinationRun(runId),
-      fetchCoordinationRunActivities(runId),
-    ]);
-    const fullRun: CoordinationRunResult = {
-      ...fetchedRun,
-      traces: orderedActivities,
-    };
-    setState((prev) => ({ ...prev, activeRun: fullRun }));
-  }, []);
+  const selectRun = useCallback(
+    async (runId: string) => {
+      if (mode === "guest_demo") {
+        return;
+      }
+      const [fetchedRun, orderedActivities] = await Promise.all([
+        fetchCoordinationRun(runId),
+        fetchCoordinationRunActivities(runId),
+      ]);
+      const fullRun: CoordinationRunResult = {
+        ...fetchedRun,
+        traces: orderedActivities,
+      };
+      setState((prev) => ({ ...prev, activeRun: fullRun }));
+    },
+    [mode]
+  );
 
   const advanceDelivery = useCallback(
     async (deliveryId: string, update: DeliveryTrackingUpdateRequest) => {
+      if (mode === "guest_demo") {
+        throw new Error(
+          "Public demo is read-only. Sign in as an operator to update delivery status."
+        );
+      }
       const updated = await updateDeliveryTracking(deliveryId, update);
       await loadAll(false);
       return updated;
     },
-    [loadAll]
+    [loadAll, mode]
   );
 
   return {

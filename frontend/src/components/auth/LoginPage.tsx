@@ -14,7 +14,7 @@ import {
 import { useAuth } from "../../context/AuthContext";
 
 export function LoginPage() {
-  const { login, authError, isConfigured, clearAuthError } = useAuth();
+  const { login, enterGuestDemo, authError, isConfigured, clearAuthError } = useAuth();
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [showPassword, setShowPassword] = useState(false);
@@ -188,6 +188,22 @@ export function LoginPage() {
             )}
           </button>
         </form>
+
+        <div className="mt-6 border-t border-slate-800 pt-5">
+          <button
+            type="button"
+            onClick={enterGuestDemo}
+            disabled={submitting}
+            className="flex w-full items-center justify-center gap-2 rounded-lg border border-cyan-500/40 bg-slate-950 px-4 py-2.5 text-sm font-semibold text-cyan-300 transition hover:bg-cyan-500/10 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-cyan-400 disabled:opacity-50"
+          >
+            <span>Explore Public Demo (Read Only)</span>
+          </button>
+          <p className="mt-2 text-center text-[11px] leading-relaxed text-slate-400">
+            Inspect the seeded Riverbend Valley emergency scenario, interactive map,
+            inventory, fleet, and agent traces without signing in. All operator actions are
+            disabled.
+          </p>
+        </div>
       </main>
     </div>
   );

@@ -6,7 +6,9 @@ import {
   Boxes,
   ClipboardList,
   Cpu,
+  Eye,
   LayoutDashboard,
+  LogIn,
   LogOut,
   Map as MapIcon,
   Menu,
@@ -54,6 +56,8 @@ interface AppShellProps {
   onRefresh: () => void;
   operatorEmail: string | null;
   onLogout: () => void;
+  isReadOnlyDemo?: boolean;
+  onExitDemo?: () => void;
   pendingRequestCount: number;
   children: ReactNode;
 }
@@ -67,6 +71,8 @@ export function AppShell({
   onRefresh,
   operatorEmail,
   onLogout,
+  isReadOnlyDemo = false,
+  onExitDemo,
   pendingRequestCount,
   children,
 }: AppShellProps) {
@@ -156,16 +162,26 @@ export function AppShell({
           </div>
 
           <div className="flex flex-wrap items-center gap-2.5">
-            <div
-              data-testid="authenticated-operator-email"
-              className="flex items-center gap-1.5 rounded-lg border border-slate-700 bg-slate-950/70 px-2.5 py-1 text-xs text-slate-200"
-              title="Authenticated Firebase operator"
-            >
-              <UserCheck className="h-3.5 w-3.5 text-cyan-400" aria-hidden="true" />
-              <span className="max-w-[190px] truncate font-medium">
-                {operatorEmail ?? "Authenticated Operator"}
-              </span>
-            </div>
+            {isReadOnlyDemo ? (
+              <div
+                data-testid="public-demo-guest-badge"
+                className="flex items-center gap-1.5 rounded-lg border border-cyan-500/40 bg-cyan-950/50 px-2.5 py-1 text-xs text-cyan-200"
+              >
+                <Eye className="h-3.5 w-3.5 text-cyan-300" aria-hidden="true" />
+                <span className="font-semibold">Public Demo Guest</span>
+              </div>
+            ) : (
+              <div
+                data-testid="authenticated-operator-email"
+                className="flex items-center gap-1.5 rounded-lg border border-slate-700 bg-slate-950/70 px-2.5 py-1 text-xs text-slate-200"
+                title="Authenticated Firebase operator"
+              >
+                <UserCheck className="h-3.5 w-3.5 text-cyan-400" aria-hidden="true" />
+                <span className="max-w-[190px] truncate font-medium">
+                  {operatorEmail ?? "Authenticated Operator"}
+                </span>
+              </div>
+            )}
 
             <span
               role="status"
@@ -201,16 +217,54 @@ export function AppShell({
               <span>Refresh</span>
             </button>
 
-            <button
-              type="button"
-              onClick={onLogout}
-              className="inline-flex items-center gap-1.5 rounded-lg border border-slate-700 bg-slate-800 px-3 py-1.5 text-xs font-semibold text-slate-200 transition hover:border-rose-500/50 hover:bg-rose-950/50 hover:text-rose-200 focus-visible:outline-2 focus-visible:outline-cyan-400"
-            >
-              <LogOut className="h-3.5 w-3.5" aria-hidden="true" />
-              <span>Sign out</span>
-            </button>
+            {isReadOnlyDemo ? (
+              <button
+                type="button"
+                onClick={onExitDemo}
+                className="inline-flex items-center gap-1.5 rounded-lg border border-cyan-500/40 bg-cyan-500/15 px-3 py-1.5 text-xs font-semibold text-cyan-200 transition hover:bg-cyan-500/25 focus-visible:outline-2 focus-visible:outline-cyan-400"
+              >
+                <LogIn className="h-3.5 w-3.5" aria-hidden="true" />
+                <span>Operator Sign In</span>
+              </button>
+            ) : (
+              <button
+                type="button"
+                onClick={onLogout}
+                className="inline-flex items-center gap-1.5 rounded-lg border border-slate-700 bg-slate-800 px-3 py-1.5 text-xs font-semibold text-slate-200 transition hover:border-rose-500/50 hover:bg-rose-950/50 hover:text-rose-200 focus-visible:outline-2 focus-visible:outline-cyan-400"
+              >
+                <LogOut className="h-3.5 w-3.5" aria-hidden="true" />
+                <span>Sign out</span>
+              </button>
+            )}
           </div>
         </div>
+
+        {isReadOnlyDemo && (
+          <div
+            data-testid="public-demo-banner"
+            role="status"
+            className="border-t border-cyan-500/30 bg-cyan-950/60 px-4 py-2 text-xs text-cyan-100 sm:px-6"
+          >
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <p>
+                <strong className="tracking-wide text-cyan-200">
+                  PUBLIC DEMO — READ ONLY
+                </strong>{" "}
+                &middot; Viewing seeded Riverbend Valley emergency data. Operator
+                mutations, stock reservations, and dispatches require Firebase sign-in.
+              </p>
+              {onExitDemo && (
+                <button
+                  type="button"
+                  onClick={onExitDemo}
+                  className="font-semibold text-cyan-300 underline hover:text-white focus-visible:outline-2 focus-visible:outline-cyan-400"
+                >
+                  Sign in as operator
+                </button>
+              )}
+            </div>
+          </div>
+        )}
 
         {mobileMenuOpen && (
           <div

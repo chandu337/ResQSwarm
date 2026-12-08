@@ -28,11 +28,14 @@ export interface AuthenticatedOperatorUser {
 
 export interface AuthContextValue {
   user: AuthenticatedOperatorUser | null;
+  isGuestDemo: boolean;
   loading: boolean;
   isConfigured: boolean;
   authError: string | null;
   login: (email: string, password: string) => Promise<void>;
   logout: () => Promise<void>;
+  enterGuestDemo: () => void;
+  exitGuestDemo: () => void;
   getAccessToken: (forceRefresh?: boolean) => Promise<string | null>;
   clearAuthError: () => void;
 }
@@ -71,6 +74,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const isConfigured = auth !== null;
 
   const [user, setUser] = useState<AuthenticatedOperatorUser | null>(null);
+  const [isGuestDemo, setIsGuestDemo] = useState<boolean>(false);
   const [loading, setLoading] = useState<boolean>(isConfigured);
   const [authError, setAuthError] = useState<string | null>(null);
   const firebaseUserRef = useRef<User | null>(null);
@@ -130,6 +134,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       try {
         const cred = await signInWithEmailAndPassword(auth, trimmedEmail, password);
         firebaseUserRef.current = cred.user;
+        setIsGuestDemo(false);
         setUser({
           uid: cred.user.uid,
           email: cred.user.email,
@@ -148,10 +153,23 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const logout = useCallback(async () => {
     firebaseUserRef.current = null;
     setUser(null);
+    setIsGuestDemo(false);
     if (auth) {
       await signOut(auth);
     }
   }, [auth]);
+
+  const enterGuestDemo = useCallback(() => {
+    setAuthError(null);
+    firebaseUserRef.current = null;
+    setUser(null);
+    setIsGuestDemo(true);
+  }, []);
+
+  const exitGuestDemo = useCallback(() => {
+    setAuthError(null);
+    setIsGuestDemo(false);
+  }, []);
 
   const getAccessToken = useCallback(
     async (forceRefresh = false): Promise<string | null> => {
@@ -208,15 +226,30 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const value = useMemo<AuthContextValue>(
     () => ({
       user,
+      isGuestDemo,
       loading,
       isConfigured,
       authError,
       login,
       logout,
+      enterGuestDemo,
+      exitGuestDemo,
       getAccessToken,
       clearAuthError,
     }),
-    [user, loading, isConfigured, authError, login, logout, getAccessToken, clearAuthError]
+    [
+      user,
+      isGuestDemo,
+      loading,
+      isConfigured,
+      authError,
+      login,
+      logout,
+      enterGuestDemo,
+      exitGuestDemo,
+      getAccessToken,
+      clearAuthError,
+    ]
   );
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
